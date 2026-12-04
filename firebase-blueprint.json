@@ -1,0 +1,125 @@
+{
+  "entities": {
+    "Swimmer": {
+      "title": "Swimmer",
+      "type": "object",
+      "description": "Représente l'inscription d'un nageur pour une épreuve spécifique.",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "firstName": { "type": "string" },
+        "lastName": { "type": "string" },
+        "team": { "type": "string" },
+        "gender": { "type": "string", "enum": ["M", "F", "X"] },
+        "event": { "type": "string" },
+        "entryTime": { "type": "string" },
+        "category": { "type": "string" },
+        "status": { "type": "string", "enum": ["registered", "dq", "dns"] },
+        "lane": { "type": "number" },
+        "isTest": { "type": "boolean" },
+        "bestTimes": { "type": "object" }
+      }
+    },
+    "Profile": {
+      "title": "Profile",
+      "type": "object",
+      "description": "Identité permanente d'un nageur avec l'historique de ses records.",
+      "properties": {
+        "id": { "type": "string" },
+        "firstName": { "type": "string" },
+        "lastName": { "type": "string" },
+        "name": { "type": "string" },
+        "team": { "type": "string" },
+        "gender": { "type": "string" },
+        "category": { "type": "string" },
+        "bestTimes": { "type": "object" },
+        "isTest": { "type": "boolean" }
+      }
+    },
+    "Heat": {
+      "title": "Heat",
+      "type": "object",
+      "description": "Une série de course regroupant plusieurs nageurs.",
+      "properties": {
+        "id": { "type": "string" },
+        "number": { "type": "number" },
+        "event": { "type": "string" },
+        "gender": { "type": "string" },
+        "swimmers": { "type": "array" },
+        "eventGlobalSortOrder": { "type": "number" }
+      }
+    },
+    "AppConfig": {
+      "title": "AppConfig",
+      "type": "object",
+      "description": "Configuration globale de l'événement (dates, état des inscriptions).",
+      "properties": {
+        "isRegistrationOpen": { "type": "boolean" },
+        "registrationOpeningDate": { "type": "string" },
+        "eventDate": { "type": "string" }
+      }
+    }
+  },
+  "auth": {
+    "providers": ["password", "anonymous"],
+    "notes": "Swimmer login uses Firebase email/password (reset + change password). Anonymous remains for official mode."
+  },
+  "firestore": {
+    "/roles_officials/{uid}": {
+      "schema": "object",
+      "description": "Registre des privilèges officiels."
+    },
+    "/artifacts/{appId}/swimmers/{swimmerId}": {
+      "schema": { "$ref": "#/entities/Swimmer" },
+      "description": "Inscriptions de la compétition en cours."
+    },
+    "/artifacts/{appId}/profiles/{profileId}": {
+      "schema": { "$ref": "#/entities/Profile" },
+      "description": "Base de données permanente des nageurs."
+    },
+    "/artifacts/{appId}/changeRequests/{requestId}": {
+      "schema": "object",
+      "description": "Demandes nageur de modif/suppression d'engagement (validation admin)."
+    },
+    "/artifacts/{appId}/notifications/{notificationId}": {
+      "schema": "object",
+      "description": "Notifications in-app par authUid."
+    },
+    "/artifacts/{appId}/mailQueue/{mailId}": {
+      "schema": "object",
+      "description": "File d'attente e-mails (extension / Cloud Function)."
+    },
+    "/artifacts/{appId}/attendance/{personKey}": {
+      "schema": "object",
+      "description": "Émargement édition — présence / QR check-in par nageur."
+    },
+    "/artifacts/{appId}/heats/{heatId}": {
+      "schema": { "$ref": "#/entities/Heat" },
+      "description": "Programme des séries."
+    },
+    "/artifacts/{appId}/config/status": {
+      "schema": { "$ref": "#/entities/AppConfig" },
+      "description": "État et dates de la compétition."
+    },
+    "/artifacts/{appId}/results/{resultId}": {
+      "schema": "object",
+      "description": "Temps réalisés lors des courses."
+    },
+    "/artifacts/{appId}/archives/{archiveId}": {
+      "schema": "object",
+      "description": "Historique des anciennes compétitions."
+    },
+    "/artifacts/{appId}/performances/{perfId}": {
+      "schema": "object",
+      "description": "Détail de chaque performance individuelle."
+    },
+    "/artifacts/{appId}/teams/{teamId}": {
+      "schema": "object",
+      "description": "Liste des équipes engagées."
+    },
+    "/artifacts/{appId}/events/{eventId}": {
+      "schema": "object",
+      "description": "Liste des épreuves configurées."
+    }
+  }
+}
