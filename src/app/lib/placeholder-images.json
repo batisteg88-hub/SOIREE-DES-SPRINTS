@@ -1,0 +1,11 @@
+
+{
+  "placeholderImages": [
+    {
+      "id": "hero-swimmer",
+      "description": "Nageur en pleine action",
+      "imageUrl": "https://images.unsplash.com/photo-1560090947-5307abc46ffc?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=1920",
+      "imageHint": "swimmer action"
+    }
+  ]
+}

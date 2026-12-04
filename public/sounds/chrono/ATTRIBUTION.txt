@@ -1,0 +1,11 @@
+take-your-marks.mp3
+  Source: Freesound "Take Your Marks.wav" by S3M (https://freesound.org/people/S3M/sounds/101890/)
+  Recording from Roma 2009 World Challenge swimming start command.
+  License: Creative Commons 0 (CC0) — public domain dedication.
+  Edited: trimmed to spoken command only (start beep removed for separate playback).
+
+start-bip.mp3
+  Synthesized dual-tone matching Swiss Timing StartTime V / Omega swimming BIP
+  as measured by Libre Aquatics Wiki (892.5 Hz + 1020 Hz, ~0.15 s).
+  Same tone used under the Omega brand at Olympic / international meets.
+  Generated for SDS; not a copyrighted sample.

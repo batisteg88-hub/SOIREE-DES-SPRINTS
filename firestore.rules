@@ -1,0 +1,158 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isPasswordUser() {
+      return signedIn()
+        && request.auth.token.firebase.sign_in_provider == 'password';
+    }
+    function isOfficial() {
+      return isPasswordUser()
+        && exists(/databases/$(database)/documents/roles_officials/$(request.auth.uid));
+    }
+    function profilePath(appId, profileId) {
+      return /databases/$(database)/documents/artifacts/$(appId)/profiles/$(profileId);
+    }
+    function ownsProfile(appId, profileId) {
+      return isPasswordUser()
+        && exists(profilePath(appId, profileId))
+        && get(profilePath(appId, profileId)).data.authUid == request.auth.uid;
+    }
+    function emailMatchesProfile() {
+      return resource.data.keys().hasAny(['email'])
+        && resource.data.email is string
+        && resource.data.email.size() > 0
+        && request.auth.token.email is string
+        && resource.data.email.lower() == request.auth.token.email.lower();
+    }
+    // Client claim only when the profile already has a matching e-mail.
+    // Attaching an e-mail to a profile that has none goes through Admin
+    // /api/profile-claim (authenticated lookup ticket + identity check).
+    function claimEmailOk() {
+      return request.auth.token.email is string
+        && request.resource.data.email is string
+        && request.resource.data.email.lower() == request.auth.token.email.lower()
+        && emailMatchesProfile();
+    }
+    function claimKeysOnly() {
+      return request.resource.data.diff(resource.data).affectedKeys()
+        .hasOnly(['authUid', 'authProvider', 'authVerified', 'authLinkedAt', 'email', 'updatedAt']);
+    }
+
+    match /roles_officials/{uid} {
+      allow read: if isPasswordUser() && request.auth.uid == uid;
+      allow write: if false;
+    }
+    match /roles_members/{uid} {
+      allow read: if isPasswordUser() && request.auth.uid == uid;
+      allow write: if false;
+    }
+    match /rate_limits/{id} {
+      allow read, write: if false;
+    }
+
+    match /artifacts/{appId}/config/{docId} {
+      // status: public homepage; chronoLive: public read for lane phones (writes via Admin API);
+      // members: optional official tool (not required for swimmers).
+      allow read: if docId == 'members'
+        ? isOfficial()
+        : (docId == 'status' || docId == 'chronoLive' || isPasswordUser() || isOfficial());
+      // Client must not write chronoLive — claim/start/stop go through Admin API.
+      allow write: if isOfficial() && docId != 'chronoLive';
+    }
+    match /artifacts/{appId}/events/{id} {
+      allow read: if isPasswordUser() || isOfficial();
+      allow write: if isOfficial();
+    }
+    match /artifacts/{appId}/teams/{id} {
+      allow read: if isPasswordUser() || isOfficial();
+      allow create: if isPasswordUser() || isOfficial();
+      allow update, delete: if isOfficial();
+    }
+    match /artifacts/{appId}/swimmers/{id} {
+      // Public classements / board: name, team, event, times — not profile emails.
+      allow read: if true;
+      allow create: if isPasswordUser() || isOfficial();
+      allow update: if isOfficial()
+        || (isPasswordUser() && resource.data.authUid == request.auth.uid)
+        || (isPasswordUser()
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['status', 'profileId', 'authUid', 'updatedAt'])
+          && request.resource.data.authUid == request.auth.uid
+          && request.resource.data.profileId is string
+          && ownsProfile(appId, request.resource.data.profileId));
+      allow delete: if isOfficial();
+    }
+    match /artifacts/{appId}/heats/{id} {
+      allow read: if isPasswordUser() || isOfficial();
+      allow write: if isOfficial();
+    }
+    match /artifacts/{appId}/results/{id} {
+      allow read: if isPasswordUser() || isOfficial();
+      allow write: if isOfficial();
+    }
+    match /artifacts/{appId}/profiles/{id} {
+      // PII (email/phone/…): get only owner or official. Claim/search use Admin APIs.
+      allow get: if isOfficial()
+        || (isPasswordUser()
+          && resource.data.keys().hasAny(['authUid'])
+          && resource.data.authUid == request.auth.uid);
+      allow list: if isOfficial()
+        || (isPasswordUser() && resource.data.authUid == request.auth.uid);
+      allow create: if isPasswordUser() || isOfficial();
+      allow update: if isOfficial()
+        || (isPasswordUser()
+          && resource.data.authUid == request.auth.uid
+          && request.resource.data.authUid == request.auth.uid)
+        // Claim / first attach: verified Firebase email only (minimal takeover harden).
+        || (isPasswordUser()
+          && request.auth.token.email_verified == true
+          && claimKeysOnly()
+          && (!('authUid' in resource.data) || resource.data.authUid == null)
+          && request.resource.data.authUid == request.auth.uid
+          && claimEmailOk());
+      allow delete: if isOfficial();
+    }
+    // Past competition results — public.
+    match /artifacts/{appId}/archives/{id} {
+      allow read: if true;
+      allow write: if isOfficial();
+    }
+    match /artifacts/{appId}/performances/{id} {
+      allow read: if true;
+      allow write: if isOfficial();
+    }
+    match /artifacts/{appId}/changeRequests/{id} {
+      allow read: if isOfficial()
+        || (isPasswordUser() && resource.data.authUid == request.auth.uid);
+      allow create: if isPasswordUser();
+      allow update, delete: if isOfficial();
+    }
+    match /artifacts/{appId}/notifications/{id} {
+      allow read: if isPasswordUser() && resource.data.authUid == request.auth.uid;
+      allow create: if isOfficial()
+        || (isPasswordUser() && request.resource.data.authUid == request.auth.uid);
+      allow update: if isPasswordUser() && resource.data.authUid == request.auth.uid;
+      allow delete: if isOfficial();
+    }
+    match /artifacts/{appId}/mailQueue/{id} {
+      allow read: if false;
+      allow create: if isOfficial();
+      allow update, delete: if false;
+    }
+    match /artifacts/{appId}/attendance/{id} {
+      allow read: if isOfficial() || ownsProfile(appId, id);
+      allow create, update: if isOfficial()
+        || (isPasswordUser() && ownsProfile(appId, request.resource.data.personKey));
+      allow delete: if isOfficial();
+    }
+    // Site feedback — created via Admin API; officials read/manage in Gestion.
+    match /artifacts/{appId}/siteFeedback/{id} {
+      allow read: if isOfficial();
+      allow create: if false;
+      allow update, delete: if isOfficial();
+    }
+  }
+}

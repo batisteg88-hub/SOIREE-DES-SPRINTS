@@ -1,0 +1,99 @@
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 210 40% 98%;
+    --foreground: 224 71% 4%;
+    --card: 0 0% 100%;
+    --card-foreground: 224 71% 4%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 224 71% 4%;
+    --primary: 243 75% 59%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 220 13% 91%;
+    --secondary-foreground: 224 71% 4%;
+    --muted: 220 14% 96%;
+    --muted-foreground: 220 9% 40%;
+    --accent: 180 100% 25%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 220 13% 89%;
+    --input: 220 13% 89%;
+    --ring: 243 75% 59%;
+    --radius: 0.75rem;
+  }
+}
+
+@layer base {
+  * { border-color: hsl(var(--border)); }
+  body {
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+  }
+}
+
+@layer components {
+  .animate-in {
+    animation: animate-in 300ms ease-out forwards;
+  }
+  
+  @keyframes animate-in {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .flash-animation { 
+    animation: flash-green 2s ease-in-out; 
+  }
+
+  @keyframes flash-green {
+    0% { background-color: transparent; }
+    50% { background-color: #a7f3d0; }
+    100% { background-color: transparent; }
+  }
+
+  /* Homepage lane-line crawl swimmer */
+  .lane-swimmer__arm--front,
+  .lane-swimmer__arm--back,
+  .lane-swimmer__leg--l,
+  .lane-swimmer__leg--r {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .lane-swimmer--stroking .lane-swimmer__arm--front {
+    animation: lane-arm-spin 0.55s linear infinite;
+  }
+  .lane-swimmer--stroking .lane-swimmer__arm--back {
+    animation: lane-arm-spin 0.55s linear infinite reverse;
+    animation-delay: -0.27s;
+  }
+  .lane-swimmer--stroking .lane-swimmer__leg--l {
+    animation: lane-kick 0.28s ease-in-out infinite alternate;
+  }
+  .lane-swimmer--stroking .lane-swimmer__leg--r {
+    animation: lane-kick 0.28s ease-in-out infinite alternate-reverse;
+  }
+  .lane-swimmer--stroking .lane-swimmer__bubble {
+    animation: lane-bubble 0.7s ease-out infinite;
+  }
+  .lane-swimmer--stroking .lane-swimmer__bubble--delay {
+    animation-delay: 0.2s;
+  }
+
+  @keyframes lane-arm-spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  @keyframes lane-kick {
+    from { transform: rotate(-18deg); }
+    to { transform: rotate(18deg); }
+  }
+  @keyframes lane-bubble {
+    0% { opacity: 0.8; transform: translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateY(-8px) scale(0.5); }
+  }
+}
